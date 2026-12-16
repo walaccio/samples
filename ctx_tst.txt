@@ -34,3 +34,6 @@ loadH().then(h => {
 });
 </script>
 </body>
+
+
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --user-data-dir="%APPDATA%\SharedDriveAppsEdge" "file:///S:/Your/TestFolder/citrix-test.html?u=%USERNAME%"
