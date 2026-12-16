@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared folder test</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #fff; --line: #e4e7ec; --text: #1d2433; --muted: #667085;
+    --accent: #3b5bdb; --accent-soft: #edf1ff; --ok: #12855f; --ok-soft: #e7f6ef;
+    --bad: #c4320a; --bad-soft: #fdeee9; --warn: #b54708; --warn-soft: #fff4e5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  .wrap { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  label { font-size: 12.5px; font-weight: 600; color: #475467; display: block; margin-bottom: 6px; }
+  input[type=text] { width: 260px; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 8px; font: inherit; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+  .primary { background: var(--accent); color: #fff; }
+  .primary:hover { background: #2b44b0; }
+  .ghost { background: #fff; border-color: #d0d5dd; }
+  .ghost:hover { background: #f2f4f7; }
+  button:disabled { opacity: .45; cursor: default; }
+  ol { margin: 0; padding-left: 20px; color: var(--muted); }
+  ol li { margin: 3px 0; }
+  .checks { list-style: none; margin: 0; padding: 0; }
+  .checks li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); }
+  .checks li:first-child { border-top: 0; }
+  .ico { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #f2f4f7; color: var(--muted); }
+  .pass .ico { background: var(--ok-soft); color: var(--ok); }
+  .fail .ico { background: var(--bad-soft); color: var(--bad); }
+  .warn .ico { background: var(--warn-soft); color: var(--warn); }
+  .run .ico { background: var(--accent-soft); color: var(--accent); }
+  .name { font-weight: 600; }
+  .detail { color: var(--muted); font-size: 12.5px; word-break: break-word; }
+  .verdict { padding: 14px 16px; border-radius: 10px; font-weight: 600; display: none; }
+  .verdict.ok { display: block; background: var(--ok-soft); color: #0b5c41; }
+  .verdict.bad { display: block; background: var(--bad-soft); color: #8f240a; }
+  .verdict.mid { display: block; background: var(--warn-soft); color: #7a3306; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; border-top: 0; }
+  .muted { color: var(--muted); }
+  .hidden { display: none; }
+  pre { background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shared folder test</h1>
+  <p class="sub">Checks whether this browser can read and write files in a shared network folder: everything a "shared CSV" app needs. It only creates files inside a new <code>_shared_folder_test</code> subfolder.</p>
+
+  <div class="card">
+    <h2>1. Set up</h2>
+    <ol>
+      <li>Open this file in <b>Microsoft Edge</b> (double-click it, or drag it into Edge).</li>
+      <li>Type your name, then click <b>Pick shared folder</b> and choose a folder on the shared drive.</li>
+      <li>If Edge asks to let the site view or edit files, choose <b>Allow</b> / <b>Edit files</b>.</li>
+    </ol>
+    <div class="row" style="margin-top:14px">
+      <div><label for="who">Your name</label><input id="who" type="text" placeholder="e.g. Jo Smith" autocomplete="off"></div>
+      <button class="primary" id="pick">Pick shared folder</button>
+      <button class="ghost hidden" id="again">Run again on same folder</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Results</h2>
+    <div id="verdict" class="verdict"></div>
+    <ul class="checks" id="checks"></ul>
+  </div>
+
+  <div class="card hidden" id="othersCard">
+    <h2>3. Who else has run this test here</h2>
+    <p class="muted" style="margin-top:0">Ask a colleague to run this page and pick the <b>same folder</b>. If their name appears here, two people can share data through it.</p>
+    <table><thead><tr><th>Name</th><th>When</th><th>Computer time offset</th></tr></thead><tbody id="others"></tbody></table>
+    <div style="margin-top:10px"><button class="ghost" id="refresh">Refresh list</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Send this back to Claude</h2>
+    <p class="muted" style="margin-top:0">Click copy, then paste it into the chat.</p>
+    <button class="ghost" id="copy">Copy results</button>
+    <pre id="report" class="hidden"></pre>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const TEST_DIR = "_shared_folder_test";
+  const results = [];
+  let root = null;            // the folder the user picked
+  let selfTest = /[?&]selftest\b/.test(location.search);
+  let othersItem = null;      // result row for the multi-user check
+
+  // ---------- result list ----------
+  function add(name) {
+    const li = document.createElement("li");
+    li.className = "run";
+    li.innerHTML = '<span class="ico">…</span><div><div class="name"></div><div class="detail"></div></div>';
+    li.querySelector(".name").textContent = name;
+    $("checks").appendChild(li);
+    const r = { name, status: "run", detail: "" };
+    results.push(r);
+    return {
+      set(status, detail) {
+        r.status = status; r.detail = detail || "";
+        li.className = status;
+        li.querySelector(".ico").textContent = { pass: "✓", fail: "✕", warn: "!", run: "…" }[status];
+        li.querySelector(".detail").textContent = r.detail;
+        buildReport();
+      }
+    };
+  }
+  function buildReport() {
+    const lines = [
+      "SHARED FOLDER TEST",
+      "Browser: " + navigator.userAgent,
+      "Page: " + location.protocol + " | secure context: " + window.isSecureContext,
+      "Time: " + new Date().toString(),
+      ""
+    ].concat(results.map(r => ({ pass: "[PASS] ", fail: "[FAIL] ", warn: "[WARN] ", run: "[....] " }[r.status]) + r.name + (r.detail ? " — " + r.detail : "")));
+    $("report").textContent = lines.join("\n");
+    return lines.join("\n");
+  }
+  function verdict(kind, text) {
+    const v = $("verdict");
+    v.className = "verdict " + kind;
+    v.textContent = text;
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const errText = e => (e && (e.name ? e.name + ": " : "") + (e.message || e)) || String(e);
+
+  // ---------- remember the folder between visits (IndexedDB) ----------
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("shared-folder-test", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("h");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function saveHandle(h) {
+    const db = await idb();
+    await new Promise((res, rej) => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(h, "root"); t.oncomplete = res; t.onerror = () => rej(t.error); });
+  }
+  async function loadHandle() {
+    const db = await idb();
+    return new Promise((res, rej) => { const t = db.transaction("h"); const q = t.objectStore("h").get("root"); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); });
+  }
+
+  // ---------- the tests ----------
+  async function runAll() {
+    $("checks").innerHTML = ""; results.length = 0; othersItem = null;
+    $("verdict").className = "verdict";
+    const who = ($("who").value.trim() || "anonymous").replace(/[^\w\- ]/g, "").slice(0, 40) || "anonymous";
+    try { localStorage.setItem("sft-name", who); } catch (e) {}
+    const critical = [];
+
+    // A. Browser support
+    const a = add("Browser supports folder access");
+    const supported = "showDirectoryPicker" in window && window.isSecureContext;
+    if (!supported && !selfTest) {
+      a.set("fail", "showDirectoryPicker not available (secure context: " + window.isSecureContext + "). Are you using Edge or Chrome? Firefox/Safari can't do this.");
+      verdict("bad", "This browser can't access folders. Try again in Microsoft Edge.");
+      return;
+    }
+    a.set("pass", "Edge/Chromium folder access available");
+
+    // B. Pick folder
+    const b = add("Pick a folder and allow editing");
+    if (!root) {
+      try {
+        if (selfTest) root = await navigator.storage.getDirectory();
+        else root = await window.showDirectoryPicker({ id: "shared-folder-test", mode: "readwrite" });
+      } catch (e) {
+        if (e && e.name === "AbortError") { b.set("warn", "Folder picker was cancelled. Click Pick shared folder again."); return; }
+        b.set("fail", "Folder picker blocked: " + errText(e) + ". This usually means an IT policy blocks the feature.");
+        verdict("bad", "Edge won't open a folder picker here. Most likely IT blocks it by policy, so the shared-CSV idea won't work on this setup.");
+        return;
+      }
+    }
+    try {
+      let perm = root.queryPermission ? await root.queryPermission({ mode: "readwrite" }) : "granted";
+      if (perm !== "granted" && root.requestPermission) perm = await root.requestPermission({ mode: "readwrite" });
+      if (perm !== "granted") throw new Error("permission state: " + perm);
+      b.set("pass", 'Folder "' + root.name + '", read + write allowed');
+    } catch (e) {
+      b.set("fail", "Write permission refused: " + errText(e));
+      verdict("bad", "Edge opened the folder but wouldn't allow editing. If you clicked Allow, IT policy may be limiting it to read-only.");
+      return;
+    }
+
+    // C. Read: list the folder
+    const c = add("Read the folder's contents");
+    try {
+      let n = 0, t0 = performance.now();
+      for await (const entry of root.values()) { n++; if (n > 2000) break; }
+      c.set("pass", n + " item(s) listed in " + Math.round(performance.now() - t0) + " ms");
+    } catch (e) { c.set("fail", errText(e)); critical.push("read"); }
+
+    // D. Create test subfolder
+    const d = add("Create a subfolder");
+    let dir;
+    try {
+      dir = await root.getDirectoryHandle(TEST_DIR, { create: true });
+      d.set("pass", '"' + TEST_DIR + '" ready');
+    } catch (e) {
+      d.set("fail", errText(e) + ". You may not have write access to this folder on the network drive itself.");
+      verdict("bad", "Couldn't create a folder there. Check you can create files in that folder normally in File Explorer, then try another folder.");
+      return;
+    }
+
+    // E. Write a file + read it back
+    const e1 = add("Write a file and read it back");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const myFile = "hello_" + who.replace(/ /g, "_") + "_" + stamp + ".json";
+    const payload = { name: who, at: new Date().toISOString(), note: "Shared folder test – safe to delete" };
+    try {
+      const t0 = performance.now();
+      const fh = await dir.getFileHandle(myFile, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(payload));
+      await w.close();
+      const back = JSON.parse(await (await fh.getFile()).text());
+      if (back.at !== payload.at) throw new Error("read-back mismatch");
+      e1.set("pass", "Wrote and verified " + myFile + " in " + Math.round(performance.now() - t0) + " ms");
+    } catch (e) { e1.set("fail", errText(e)); critical.push("write"); }
+
+    // F. Many small files quickly (what the "one file per save" design does)
+    const f = add("Burst: write 20 small files");
+    try {
+      const burst = await dir.getDirectoryHandle("burst_" + who.replace(/ /g, "_"), { create: true });
+      const t0 = performance.now();
+      for (let i = 0; i < 20; i++) {
+        const fh = await burst.getFileHandle("change_" + String(i).padStart(2, "0") + ".json", { create: true });
+        const w = await fh.createWritable();
+        await w.write(JSON.stringify({ i, at: Date.now() }));
+        await w.close();
+      }
+      const ms = performance.now() - t0;
+      let count = 0; for await (const x of burst.values()) count++;
+      const per = ms / 20;
+      f.set(per < 400 ? "pass" : "warn", "20 files in " + Math.round(ms) + " ms (≈" + Math.round(per) + " ms per save); " + count + " visible in listing" + (per >= 400 ? " — slow, but still usable" : ""));
+    } catch (e) { f.set("fail", errText(e)); critical.push("burst"); }
+
+    // G. Read a CSV-sized file (simulates loading the main data file)
+    const g = add("Write + read a 3,000 × 150 CSV-sized file");
+    try {
+      const cols = Array.from({ length: 150 }, (_, i) => "Col" + (i + 1));
+      let csv = cols.join(",") + "\n";
+      const row = cols.map((_, i) => i % 3 ? (i * 7 % 97) + ".5" : "Text value " + i).join(",");
+      for (let i = 0; i < 3000; i++) csv += i + "," + row + "\n";
+      const fh = await dir.getFileHandle("big_" + who.replace(/ /g, "_") + ".csv", { create: true });
+      const t0 = performance.now();
+      const w = await fh.createWritable(); await w.write(csv); await w.close();
+      const t1 = performance.now();
+      const text = await (await fh.getFile()).text();
+      const t2 = performance.now();
+      const lines = text.split("\n").length - 1;
+      const mb = (text.length / 1048576).toFixed(1);
+      const readMs = Math.round(t2 - t1);
+      g.set(readMs < 3000 ? "pass" : "warn", mb + " MB, " + lines + " lines. Write " + Math.round(t1 - t0) + " ms, read " + readMs + " ms" + (readMs >= 3000 ? " — slow network; app would still work but load slowly" : ""));
+    } catch (e) { g.set("fail", errText(e)); critical.push("big"); }
+
+    // H. Change detection (lastModified) — used to spot other people's saves
+    const h = add("Detect file changes (timestamps)");
+    try {
+      const fh = await dir.getFileHandle(myFile);
+      const m1 = (await fh.getFile()).lastModified;
+      await sleep(1100);
+      const w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign(payload, { touched: Date.now() }))); await w.close();
+      const m2 = (await fh.getFile()).lastModified;
+      h.set(m2 > m1 ? "pass" : "warn", m2 > m1 ? "Modified time updates on save" : "Modified time didn't change (app can use file names instead)");
+    } catch (e) { h.set("warn", errText(e)); }
+
+    // I. Remember folder for next time
+    const i = add("Remember the folder for next visit");
+    try {
+      await saveHandle(root);
+      const again = await loadHandle();
+      i.set(again ? "pass" : "warn", again ? "Saved — next time it should only need one 'Allow' click" : "Couldn't store it — you'd pick the folder each visit");
+    } catch (e) { i.set("warn", "Not stored (" + errText(e) + ") — you'd pick the folder each visit"); }
+
+    // J. Clean up the big + burst files (keep the hello file for the multi-user check)
+    try {
+      await dir.removeEntry("big_" + who.replace(/ /g, "_") + ".csv").catch(() => {});
+      await dir.removeEntry("burst_" + who.replace(/ /g, "_"), { recursive: true }).catch(() => {});
+    } catch (e) {}
+
+    await listOthers();
+    $("othersCard").classList.remove("hidden");
+    $("again").classList.remove("hidden");
+
+    if (critical.length) verdict("bad", "Some core checks failed (" + critical.join(", ") + "). Copy the results and send them to Claude.");
+    else if (results.some(r => r.status === "warn")) verdict("mid", "It works, with a caveat or two (see the amber items). Next step: have a colleague run it on the same folder.");
+    else if (results.some(r => r.name.startsWith("Other people") && r.status === "pass")) verdict("ok", "Everything works, including sharing between people. The shared-CSV app is a go.");
+    else verdict("ok", "Everything works. Next step: have a colleague run this on the same folder. When their name appears below, the shared-CSV app is a go.");
+    buildReport();
+  }
+
+  async function listOthers() {
+    const tb = $("others");
+    tb.innerHTML = "";
+    try {
+      const dir = await root.getDirectoryHandle(TEST_DIR);
+      const rows = [];
+      for await (const entry of dir.values()) {
+        if (entry.kind !== "file" || !entry.name.startsWith("hello_")) continue;
+        try {
+          const file = await entry.getFile();
+          const j = JSON.parse(await file.text());
+          rows.push({ name: j.name, at: j.at, skew: Math.round((file.lastModified - Date.parse(j.touched ? new Date(j.touched).toISOString() : j.at)) / 1000) });
+        } catch (e) {}
+      }
+      rows.sort((x, y) => y.at.localeCompare(x.at));
+      const people = new Set(rows.map(r => r.name));
+      tb.innerHTML = rows.slice(0, 30).map(r =>
+        "<tr><td>" + esc(r.name) + "</td><td>" + esc(new Date(r.at).toLocaleString()) + "</td><td class='muted'>" + (isNaN(r.skew) ? "—" : (Math.abs(r.skew) < 2 ? "in sync" : r.skew + " s")) + "</td></tr>").join("") ||
+        "<tr><td colspan='3' class='muted'>Nobody yet</td></tr>";
+      const line = people.size > 1 ? ["pass", people.size + " different people have used this folder: " + [...people].join(", ")] : ["warn", "Only you so far — ask a colleague to run the test on the same folder"];
+      if (!othersItem) othersItem = add("Other people can share this folder");
+      othersItem.set(line[0], line[1]);
+      if (people.size > 1 && $("verdict").classList.contains("mid") && !results.some(r => r.status === "warn" || r.status === "fail"))
+        verdict("ok", "Everything works, including sharing between people. The shared-CSV app is a go.");
+    } catch (e) { tb.innerHTML = "<tr><td colspan='3' class='muted'>Couldn't read: " + esc(errText(e)) + "</td></tr>"; }
+  }
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- wiring ----------
+  try { $("who").value = localStorage.getItem("sft-name") || ""; } catch (e) {}
+  $("pick").addEventListener("click", () => { root = null; runAll(); });
+  $("again").addEventListener("click", () => runAll());
+  $("refresh").addEventListener("click", listOthers);
+  $("copy").addEventListener("click", async () => {
+    const text = buildReport();
+    $("report").classList.remove("hidden");
+    try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied ✓"; }
+    catch (e) { $("copy").textContent = "Select the text below and copy it"; }
+    setTimeout(() => $("copy").textContent = "Copy results", 2500);
+  });
+
+  // Offer the remembered folder, if any
+  loadHandle().then(h => {
+    if (h) { root = h; $("again").classList.remove("hidden"); $("again").textContent = 'Run again on "' + h.name + '"'; }
+  }).catch(() => {});
+
+  if (selfTest) { $("who").value = "Self Test"; runAll(); }
+  buildReport();
+})();
+</script>
+</body>
+</html>
